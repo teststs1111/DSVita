@@ -92,6 +92,10 @@ impl GpuStream {
     }
 }
 
+// Low-rate scene diagnostics: one register + VRAM snapshot every 60 frames.
+static DIAG_FRAME_COUNT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+static DIAG_LOG_THIS_FRAME: AtomicBool = AtomicBool::new(false);
+
 // DSVITA_2D_TRACE=1 (debug builds): once a second, print the 2d sampling cadence —
 // the isolation counters for the frozen-table class of bugs.
 #[derive(Copy, Clone)]
@@ -340,6 +344,24 @@ impl GpuRenderer {
 
     pub fn on_scanline(&mut self, inner_a: &mut Gpu2DRegisters, inner_b: &mut Gpu2DRegisters, line: u8) {
         trace_2d(Trace2D::ScanlineCall);
+        if crate::IS_DEBUG && line == 0 {
+            let frame = DIAG_FRAME_COUNT.fetch_add(1, Ordering::Relaxed).wrapping_add(1);
+            let log_this = frame % 60 == 0;
+            DIAG_LOG_THIS_FRAME.store(log_this, Ordering::Relaxed);
+            if log_this {
+                info_println!(
+                    "FE-DIAG frame={} renderer={} A:DISPCNT={:08X} BG=[{:04X},{:04X},{:04X},{:04X}] HOFS={:?} VOFS={:?} B:DISPCNT={:08X} BG=[{:04X},{:04X},{:04X},{:04X}] HOFS={:?} VOFS={:?}",
+                    frame,
+                    if self.renderer_soft_2d.is_some() { "software-2D" } else { "GL-2D" },
+                    inner_a.get_disp_cnt(),
+                    inner_a.get_bg_cnt(0), inner_a.get_bg_cnt(1), inner_a.get_bg_cnt(2), inner_a.get_bg_cnt(3),
+                    inner_a.bg_h_ofs, inner_a.bg_v_ofs,
+                    inner_b.get_disp_cnt(),
+                    inner_b.get_bg_cnt(0), inner_b.get_bg_cnt(1), inner_b.get_bg_cnt(2), inner_b.get_bg_cnt(3),
+                    inner_b.bg_h_ofs, inner_b.bg_v_ofs
+                );
+            }
+        }
         if self.sample_2d {
             trace_2d(Trace2D::ScanlineSampled);
             self.renderer_regs_2d_shared.on_scanline(inner_a, inner_b, line);
@@ -357,6 +379,16 @@ impl GpuRenderer {
         sync_3d: bool,
         breakout_imm: &mut bool,
     ) {
+        if crate::IS_DEBUG && DIAG_LOG_THIS_FRAME.swap(false, Ordering::Relaxed) {
+            info_println!(
+                "FE-DIAG VRAM banks A-I CNT={:02X?} POWCNT1={:04X} DISPCAPCNT={:08X} sync3d={} renderer3d_dirty={}",
+                vram_banks.cnt,
+                u16::from(pow_cnt1),
+                u32::from(disp_cap_cnt),
+                sync_3d,
+                self.renderer_3d.dirty
+            );
+        }
         if self.sample_2d {
             trace_2d(Trace2D::Snapshot);
             self.common.mem_buf.read_vram(vram_banks);
