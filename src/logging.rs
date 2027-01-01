@@ -1,8 +1,11 @@
 #[cfg(all(target_os = "vita", debug_assertions))]
 lazy_static::lazy_static! {
-    pub static ref LOG_FILE: std::sync::Mutex<std::fs::File> = {
-        let _ = std::fs::create_dir(crate::presenter::LOG_PATH);
-        std::sync::Mutex::new(std::fs::File::create(crate::presenter::LOG_FILE).unwrap())
+    pub static ref LOG_FILE: Option<std::sync::Mutex<std::fs::File>> = {
+        // Logging must never prevent the emulator from starting.
+        let _ = std::fs::create_dir_all(crate::presenter::LOG_PATH);
+        std::fs::File::create(crate::presenter::LOG_FILE)
+            .ok()
+            .map(std::sync::Mutex::new)
     };
 }
 
@@ -34,9 +37,12 @@ macro_rules! info_println {
         println!("{value}");
         #[cfg(all(target_os = "vita", debug_assertions))]
         {
-            let mut log_file = crate::logging::LOG_FILE.lock().unwrap();
-            std::io::Write::write(&mut *log_file, value.as_bytes()).unwrap();
-            std::io::Write::write_all(&mut *log_file, "\n".as_bytes()).unwrap();
+            if let Some(log_file) = crate::logging::LOG_FILE.as_ref() {
+                if let Ok(mut log_file) = log_file.lock() {
+                    let _ = std::io::Write::write_all(&mut *log_file, value.as_bytes());
+                    let _ = std::io::Write::write_all(&mut *log_file, "\n".as_bytes());
+                }
+            }
         }
     };
 }
