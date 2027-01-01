@@ -19,7 +19,7 @@ macro_rules! debug_println {
                 crate::debug_inst_log::log_text(&log);
             } else {
                 let current_thread = std::thread::current();
-                let thread_name = current_thread.name().unwrap();
+                let thread_name = current_thread.name().unwrap_or("unnamed");
                 println!("[{}] {}", thread_name, log);
             }
         }
@@ -32,7 +32,7 @@ macro_rules! info_println {
     ($($args:tt)*) => {
         let log = format!($($args)*);
         let current_thread = std::thread::current();
-        let thread_name = current_thread.name().unwrap();
+        let thread_name = current_thread.name().unwrap_or("unnamed");
         let value = format!("[{}] {}", thread_name, log);
         println!("{value}");
         #[cfg(all(target_os = "vita", debug_assertions))]
@@ -58,7 +58,7 @@ macro_rules! branch_println {
                 crate::debug_inst_log::log_text(&log);
             } else {
                 let current_thread = std::thread::current();
-                let thread_name = current_thread.name().unwrap();
+                let thread_name = current_thread.name().unwrap_or("unnamed");
                 println!("[{}] {}", thread_name, log);
             }
         }
