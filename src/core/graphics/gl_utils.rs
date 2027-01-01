@@ -35,10 +35,14 @@ pub unsafe fn create_shader(name: impl Into<String>, shader_src: &str, typ: GLen
         gl::VERTEX_SHADER => "vertex shader",
         _ => return Err(StrErr::new("unknown shader")),
     };
-    info_println!("Compiling {} as {shader_name}", name.into());
+    let name = name.into();
+    info_println!("SHADER_BEGIN name={name} type={shader_name}");
 
+    info_println!("SHADER_STAGE name={name} stage=CreateShader begin");
     let shader = gl::CreateShader(typ);
+    info_println!("SHADER_STAGE name={name} stage=CreateShader end id={shader}");
     if shader == 0 {
+        info_println!("SHADER_ABORT name={name} reason=CreateShader returned 0");
         return Err(StrErr::new("Failed to create shader"));
     }
 
@@ -51,10 +55,16 @@ pub unsafe fn create_shader(name: impl Into<String>, shader_src: &str, typ: GLen
     let shader_src = shader_src + &format!("\n// version: {}", Presenter::gl_version_suffix());
     let src_ptr = shader_src.as_ptr();
     let src_len = shader_src.len();
+    info_println!("SHADER_STAGE name={name} stage=ShaderSource begin bytes={src_len}");
     gl::ShaderSource(shader, 1, ptr::addr_of!(src_ptr) as _, ptr::addr_of!(src_len) as _);
+    info_println!("SHADER_STAGE name={name} stage=ShaderSource end");
+    info_println!("SHADER_STAGE name={name} stage=CompileShader begin");
     gl::CompileShader(shader);
+    info_println!("SHADER_STAGE name={name} stage=CompileShader end");
     let mut compiled = 0;
+    info_println!("SHADER_STAGE name={name} stage=GetShaderiv begin");
     gl::GetShaderiv(shader, gl::COMPILE_STATUS, &mut compiled);
+    info_println!("SHADER_STAGE name={name} stage=GetShaderiv end compiled={compiled}");
 
     if compiled == 0 {
         let mut info_len = 0;
