@@ -76,6 +76,7 @@ jobs:
         env:
           VITASDK: /usr/local/vitasdk
           CARGO_INCREMENTAL: 0
+          DSVITA_SOFT_2D: "1"
 
       - name: Upload vpk
         uses: actions/upload-artifact@v4
