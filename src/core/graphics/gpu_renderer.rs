@@ -267,7 +267,7 @@ impl GpuRenderer {
         GpuRenderer {
             renderer_regs_2d_shared: Gpu2DRenderRegsShared::new(),
             renderer_2d: Gpu2DRenderer::new(gpu_programs),
-            renderer_soft_2d: (crate::IS_DEBUG && std::env::var("DSVITA_SOFT_2D").is_ok_and(|v| v == "1")).then(Gpu2DSoftRenderer::new),
+            renderer_soft_2d: (crate::IS_DEBUG && option_env!("DSVITA_SOFT_2D") == Some("1")).then(Gpu2DSoftRenderer::new),
             renderer_3d: Gpu3DRenderer::new(gpu_programs),
             gpu_mem_refs: GpuMemRefs::default(),
 
