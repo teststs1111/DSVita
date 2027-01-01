@@ -381,8 +381,8 @@ impl GpuRenderer {
     ) {
         if crate::IS_DEBUG && DIAG_LOG_THIS_FRAME.swap(false, Ordering::Relaxed) {
             info_println!(
-                "FE-DIAG VRAM banks A-I CNT={:02X?} POWCNT1={:04X} DISPCAPCNT={:08X} sync3d={} renderer3d_dirty={}",
-                vram_banks.cnt,
+                "FE-DIAG VRAM snapshot_bytes={} POWCNT1={:04X} DISPCAPCNT={:08X} sync3d={} renderer3d_dirty={}",
+                vram::TOTAL_SIZE,
                 u16::from(pow_cnt1),
                 u32::from(disp_cap_cnt),
                 sync_3d,
