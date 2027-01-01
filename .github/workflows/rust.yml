@@ -27,28 +27,6 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Patch VRAM bank mirrors
-        run: |
-          python3 - <<'EOF'
-          p='src/core/memory/vram.rs'
-          s=open(p).read()
-          def sub(old,new):
-              global s
-              assert s.count(old)==1,old
-              s=s.replace(old,new)
-          for b in 'fg':
-              for t in ('bg_a','obj_a'):
-                  a=f'self.maps.{t}.add::<BANK_{b.upper()}_SIZE>(VramMap::new(VramBanks::get_{b}()), (ofs & 1) + 2 * (ofs & 2)'
-                  sub(a+');', a+'); '+a+' + 2);')
-          h='self.maps.bg_b.add::<BANK_H_SIZE>(VramMap::new(VramBanks::get_h()), '
-          sub(h+'0);', h+'0); '+h+'4);')
-          i='self.maps.bg_b.add::<BANK_I_SIZE>(VramMap::new(VramBanks::get_i()), '
-          sub(i+'2);', 'for x in [2, 3, 6, 7] { '+i+'x); }')
-          o='self.maps.obj_b.add(VramMap::<BANK_I_SIZE>::new(VramBanks::get_i()), '
-          sub(o+'0);', 'for x in 0..8 { '+o+'x); }')
-          open(p,'w').write(s)
-          EOF
-
       - name: Install clang 21
         run: curl https://apt.llvm.org/llvm.sh | sudo bash -s -- 21
 
@@ -70,6 +48,28 @@ jobs:
         run: cargo +nightly install cargo-vita
         env:
           VITASDK: /usr/local/vitasdk
+
+      - name: Patch VRAM bank mirrors
+        run: |
+          python3 - <<'EOF'
+          p='src/core/memory/vram.rs'
+          s=open(p).read()
+          def sub(old,new):
+              global s
+              assert s.count(old)==1,old
+              s=s.replace(old,new)
+          for b in 'fg':
+              for t in ('bg_a','obj_a'):
+                  a=f'self.maps.{t}.add::<BANK_{b.upper()}_SIZE>(VramMap::new(VramBanks::get_{b}()), (ofs & 1) + 2 * (ofs & 2)'
+                  sub(a+');', a+'); '+a+' + 2);')
+          h='self.maps.bg_b.add::<BANK_H_SIZE>(VramMap::new(VramBanks::get_h()), '
+          sub(h+'0);', h+'0); '+h+'4);')
+          i='self.maps.bg_b.add::<BANK_I_SIZE>(VramMap::new(VramBanks::get_i()), '
+          sub(i+'2);', 'for x in [2, 3, 6, 7] { '+i+'x); }')
+          o='self.maps.obj_b.add(VramMap::<BANK_I_SIZE>::new(VramBanks::get_i()), '
+          sub(o+'0);', 'for x in 0..8 { '+o+'x); }')
+          open(p,'w').write(s)
+          EOF
 
       - name: Build
         run: ${{ matrix.env }} cargo vita build vpk --profile ${{ matrix.flavor }}
