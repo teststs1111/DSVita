@@ -491,7 +491,13 @@ pub fn actual_main() {
                     );
                     presenter.present_progress(&progress_name, counter, GpuShadersPrograms::count());
                     counter += 1;
-                    create_shader(name, src, shader_type).unwrap()
+                    match create_shader(name, src, shader_type) {
+                        Ok(shader) => shader,
+                        Err(err) => {
+                            info_println!("SHADER_COMPILE_FAILED name={name} type={shader_type} progress={}/{} error={err}", counter, GpuShadersPrograms::count());
+                            panic!("Shader compilation failed: {progress_name}: {err}");
+                        }
+                    }
                 })
             }));
             emu_unsafe.get_mut().gpu.set_gpu_renderer(NonNull::from(gpu_renderer.as_mut().unwrap()));
