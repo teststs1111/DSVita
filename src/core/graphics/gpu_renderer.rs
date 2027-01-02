@@ -947,7 +947,7 @@ impl GpuRenderer {
                     use std::sync::atomic::{AtomicU32, Ordering as AtomicOrdering};
                     static FRAMES: AtomicU32 = AtomicU32::new(0);
                     static TARGETS: std::sync::OnceLock<Vec<u32>> = std::sync::OnceLock::new();
-                    let targets = TARGETS.get_or_init(|| std::env::var("DSVITA_FRAME_DUMP").map(|v| v.split(',').filter_map(|p| p.parse().ok()).collect()).unwrap_or_default());
+                    let targets = TARGETS.get_or_init(|| std::env::var("DSVITA_FRAME_DUMP").map(|v| v.split(',').filter_map(|p| p.parse().ok()).collect()).unwrap_or_else(|_| vec![300, 600, 900]));
                     if !targets.is_empty() {
                         let n = FRAMES.fetch_add(1, AtomicOrdering::Relaxed) + 1;
                         if targets.contains(&n) {
